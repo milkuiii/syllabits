@@ -4,6 +4,8 @@ output/
 node_modules/
 wwwroot/css/app.css
 .vercel/
+.dotnet/
+dotnet-install.sh
 .env
 .env.*
 !.env.example
