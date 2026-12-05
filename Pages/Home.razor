@@ -1,25 +1,30 @@
 ﻿@page "/"
 
+@inject IStorageService Storage
+@inject IDashboardStatsService StatsService
+@inject IConceptIndexService ConceptIndex
+
 <PageTitle>Syllabits</PageTitle>
 <div class="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
     <div class="min-w-0 space-y-7">
-        <HeroBanner />
+        <HeroBanner Name="@profile.DisplayName" Subtitle="@HeroSubtitle" CtaText="@(sessions.Count > 0 ? "Continue last session" : "Start recording")" CtaHref="@(sessions.Count > 0 ? $"/sessions/{sessions[0].Id}" : "/sessions/new")" />
         <section><SectionHeader Title="Study snapshot" />
-            <div class="grid gap-4 sm:grid-cols-3"><StatCard Value="0" Label="Cards due today" Href="/review" Featured="true" /><StatCard Value="0" Label="Mastered cards" Icon="concepts" Href="/review" /><StatCard Value="0h" Label="Hours recorded" Icon="sessions" Href="/sessions" /></div>
+            <div class="grid gap-4 sm:grid-cols-3"><StatCard Value="@stats.DueToday.ToString()" Label="Cards due today" Href="/review" Featured="true" /><StatCard Value="@stats.Mastered.ToString()" Label="Mastered cards" Icon="concepts" Href="/review" /><StatCard Value="@($"{stats.RecordedHours:0.#}h")" Label="Hours recorded" Icon="sessions" Href="/sessions" /></div>
         </section>
         <section><SectionHeader Title="Courses" Href="/courses" />
-            <div class="grid gap-4 sm:grid-cols-2"><CourseCard Name="Biology 101" SessionCount="0" Href="/courses/biology-101" Featured="true" />
+            <div class="grid gap-4 sm:grid-cols-2">@foreach (var course in courses.Take(3)) { <CourseCard Name="@course.Name" SessionCount="@sessions.Count(x => x.CourseId == course.Id)" Href="@($"/courses/{course.Id}")" Featured="@(course.Id == courses.FirstOrDefault()?.Id)" /> }
                 <a href="/courses/new" class="grid min-h-44 place-items-center rounded-3xl border-2 border-dashed border-brand-500 bg-brand-50/40 p-5 text-center text-brand-700 dark:bg-brand-900/40 dark:text-brand-200"><span><strong class="block text-lg">+ Add course</strong><span class="mt-1 block text-sm">Create your first study space</span></span></a>
             </div>
         </section>
     </div>
     <aside class="space-y-7">
-        <section><SectionHeader Title="Top concepts" Href="/concepts" /><ConceptChipRow Tags="@(new[] { "biology", "mitosis", "cells" })" /></section>
-        <section><SectionHeader Title="Exam hints" Href="/exam-hints" /><HintListCard Hints="@SampleHints" /></section>
+        <section><SectionHeader Title="Top concepts" Href="/concepts" /><ConceptChipRow Tags="@topConcepts" /></section>
+        <section><SectionHeader Title="Exam hints" Href="/exam-hints" /><HintListCard Hints="@latestHints" /></section>
     </aside>
 </div>
 
 @code {
-    private static readonly HintListCard.HintItem[] SampleHints =
-    [new("Important · Biology 101", "Remember this distinction between mitosis and meiosis.", "12:34", "/sessions/demo?t=754")];
+    private UserProfile profile = new(); private List<Course> courses = []; private List<Session> sessions = []; private DashboardStats stats = new(0, 0, 0); private string[] topConcepts = []; private HintListCard.HintItem[] latestHints = [];
+    private string HeroSubtitle => $"{stats.DueToday} cards due today" + (sessions.Count > 0 ? $" · last session: {sessions[0].Title}" : " · ready for a new session");
+    protected override async Task OnInitializedAsync() { profile = await Storage.GetProfileAsync(); courses = (await Storage.GetCoursesAsync()).OrderByDescending(x => x.UpdatedAt).ToList(); sessions = (await Storage.GetSessionsAsync()).OrderByDescending(x => x.CreatedAt).ToList(); var cards = await Storage.GetCardsAsync(); stats = StatsService.Aggregate(sessions, cards, DateTimeOffset.UtcNow); var concepts = ConceptIndex.Build(courses, sessions); topConcepts = concepts.Keys.Take(5).ToArray(); latestHints = sessions.SelectMany(s => s.ExamHints.Where(h => !h.Dismissed).Select(h => new HintListCard.HintItem($"{h.MatchedPhrase} · {s.Title}", h.Text, TimestampFormatter.Format(h.TimestampSec), $"/sessions/{s.Id}?t={h.TimestampSec}"))).Take(4).ToArray(); }
 }

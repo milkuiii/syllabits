@@ -20,7 +20,9 @@ else {
 @code {
     [Parameter] public Guid? Id { get; set; }
     [SupplyParameterFromQuery(Name = "course")] public Guid? CourseId { get; set; }
-    private Session? session; private AudioDock? audioDock; private List<PracticeCard> cards = []; private bool loading = true;
+    [SupplyParameterFromQuery(Name = "t")] public double? JumpTime { get; set; }
+    [SupplyParameterFromQuery(Name = "block")] public Guid? JumpBlock { get; set; }
+    private Session? session; private AudioDock? audioDock; private List<PracticeCard> cards = []; private bool loading = true; private bool jumped;
     protected override async Task OnParametersSetAsync() { if (Id is not null) session = await Storage.GetSessionAsync(Id.Value); else { session = new Session { CourseId = CourseId ?? Guid.Empty, Title = $"Lecture {DateTime.Now:MMM d}" }; await Storage.SaveSessionAsync(session); Navigation.NavigateTo($"/sessions/{session.Id}", replace: true); } if (session is not null) cards = (await Storage.GetCardsAsync()).Where(x => x.SessionId == session.Id).ToList(); State.SetSession(session); loading = false; }
     private async Task SaveTitleAsync() { if (session is not null) await Storage.SaveSessionAsync(session); }
     private async Task SaveAsync(Session value) { session = value; await Storage.SaveSessionAsync(value); }
@@ -32,4 +34,5 @@ else {
     private async Task DismissHintAsync(Guid hintId) { if (session is null) return; var index = session.ExamHints.FindIndex(x => x.Id == hintId); if (index >= 0) session.ExamHints[index] = session.ExamHints[index] with { Dismissed = true }; await Storage.SaveSessionAsync(session); }
     private async Task CreateCardAsync(PracticeCardRequest request) { if (session is null) return; var card = new PracticeCard { SessionId = session.Id, SourceBlockId = request.SourceBlockId, Question = request.Question, Answer = request.Answer }; await Storage.SaveCardAsync(card); cards.Add(card); }
     private async Task RateCardAsync((PracticeCard Card, ReviewRating Rating) value) { Scheduler.Schedule(value.Card, value.Rating, DateTimeOffset.UtcNow); await Storage.SaveCardAsync(value.Card); }
+    protected override async Task OnAfterRenderAsync(bool firstRender) { if (!jumped && JumpTime is not null && audioDock is not null) { jumped = true; await audioDock.SeekAndPlayAsync(JumpTime.Value); } }
 }
