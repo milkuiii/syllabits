@@ -1,0 +1,10 @@
+<nav class="fixed inset-x-3 bottom-3 z-50 flex justify-around rounded-2xl bg-brand-800 px-2 py-2 text-brand-50 shadow-soft md:hidden" aria-label="Mobile navigation">
+    @foreach (var item in Items)
+    {
+        <NavLink href="@item.Href" Match="@item.Match" class="grid min-h-11 min-w-11 place-items-center rounded-xl" ActiveClass="bg-white/20 text-white" aria-label="@item.Label"><Icon Name="@item.Icon" /></NavLink>
+    }
+</nav>
+@code {
+    private static readonly (string Href, string Label, string Icon, NavLinkMatch Match)[] Items =
+    [("/", "Dashboard", "dashboard", NavLinkMatch.All), ("/courses", "Courses", "courses", NavLinkMatch.Prefix), ("/sessions", "Sessions", "sessions", NavLinkMatch.Prefix), ("/review", "Review", "review", NavLinkMatch.Prefix), ("/settings", "Settings", "settings", NavLinkMatch.Prefix)];
+}

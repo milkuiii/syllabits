@@ -1,0 +1,25 @@
+@inject IThemeService Theme
+
+<header class="mb-6 flex items-center gap-3" aria-label="Application toolbar">
+    <label class="relative min-w-0 flex-1 md:max-w-xl">
+        <span class="sr-only">Search notes, tags and transcript text</span>
+        <Icon Name="search" Class="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-500" />
+        <input class="field w-full pl-12" placeholder="Search notes, tags and transcripts" />
+    </label>
+    <button class="grid h-11 w-11 place-items-center rounded-full bg-white text-brand-700 shadow-card dark:bg-brand-900 dark:text-brand-200" aria-label="Toggle dark mode" @onclick="ToggleThemeAsync"><Icon Name="moon" /></button>
+    <a href="/exam-hints" class="relative hidden h-11 w-11 place-items-center rounded-full bg-white text-brand-700 shadow-card sm:grid dark:bg-brand-900 dark:text-brand-200" aria-label="Notifications">
+        <Icon Name="bell" /><span class="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1 text-[10px] text-white">3</span>
+    </a>
+    <a href="/settings" class="flex items-center gap-2 rounded-full bg-white p-1.5 pr-3 shadow-card dark:bg-brand-900">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-brand-600 font-bold text-white ring-2 ring-brand-300">A</span>
+        <span class="hidden text-left sm:block"><span class="block text-sm font-semibold">Alex</span><span class="block text-[11px] text-ink-700 dark:text-brand-200">12 day streak</span></span>
+    </a>
+</header>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Theme.InitializeAsync();
+    }
+    private async Task ToggleThemeAsync() => await Theme.ToggleAsync();
+}

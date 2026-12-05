@@ -1,0 +1,27 @@
+<aside class="brand-gradient hidden min-h-[calc(100vh-3.5rem)] rounded-3xl px-3 py-5 text-white shadow-soft md:flex md:flex-col lg:w-60 lg:px-5" aria-label="Primary navigation">
+    <a href="/" class="mb-7 flex items-center justify-center gap-3 rounded-2xl bg-white/15 p-3 lg:justify-start" aria-label="Syllabits home">
+        <span class="grid h-11 w-11 place-items-center rounded-xl bg-white text-brand-700 shadow-card"><Icon Name="courses" /></span>
+        <span class="hidden text-lg font-bold lg:block">Syllabits</span>
+    </a>
+    <nav class="flex flex-1 flex-col gap-1.5">
+        @foreach (var item in Items)
+        {
+            <NavLink href="@item.Href" Match="@item.Match" class="flex items-center justify-center gap-3 rounded-2xl px-3 py-3 text-brand-50/90 hover:bg-white/10 hover:text-white lg:justify-start" ActiveClass="bg-white/20 !text-white font-semibold" aria-label="@item.Label">
+                <Icon Name="@item.Icon" /><span class="hidden lg:block">@item.Label</span>
+            </NavLink>
+        }
+    </nav>
+    <a href="/settings#data" class="flex items-center justify-center gap-3 rounded-2xl px-3 py-3 text-brand-50/90 hover:bg-white/10 hover:text-white lg:justify-start">
+        <Icon Name="export" /><span class="hidden text-sm lg:block">Export / Import data</span>
+    </a>
+</aside>
+
+@code {
+    private static readonly (string Href, string Label, string Icon, NavLinkMatch Match)[] Items =
+    [
+        ("/", "Dashboard", "dashboard", NavLinkMatch.All), ("/courses", "Courses", "courses", NavLinkMatch.Prefix),
+        ("/sessions", "Sessions", "sessions", NavLinkMatch.Prefix), ("/review", "Review", "review", NavLinkMatch.Prefix),
+        ("/concepts", "Concepts", "concepts", NavLinkMatch.Prefix), ("/exam-hints", "Exam Hints", "hint", NavLinkMatch.Prefix),
+        ("/settings", "Settings", "settings", NavLinkMatch.Prefix)
+    ];
+}
