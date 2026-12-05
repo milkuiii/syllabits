@@ -20,5 +20,7 @@ builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
 builder.Services.AddScoped<ISpeechService, SpeechService>();
 builder.Services.AddScoped<ITextSelectionService, TextSelectionService>();
 builder.Services.AddSingleton<IConceptIndexService, ConceptIndexService>();
+builder.Services.AddScoped<IMermaidService, MermaidService>();
+builder.Services.AddScoped<IImageService, ImageService>();
 
 await builder.Build().RunAsync();

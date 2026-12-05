@@ -3,6 +3,7 @@ obj/
 output/
 node_modules/
 wwwroot/css/app.css
+wwwroot/vendor/
 .vercel/
 .dotnet/
 dotnet-install.sh
