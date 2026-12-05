@@ -51,3 +51,4 @@ public sealed record LoopMarker(Guid Id, Guid SessionId, double StartSec, double
 public enum NoteBlockType { Markdown, Whiteboard }
 public enum Mastery { New, NeedsReview, Learning, Mastered }
 public enum ReviewRating { Again, Hard, Good, Easy }
+public sealed record PracticeCardRequest(Guid SourceBlockId, string Question, string Answer);

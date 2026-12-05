@@ -1,0 +1,7 @@
+<article class="rounded-3xl bg-brand-200 p-5 text-brand-900 dark:bg-brand-800 dark:text-white">
+    <div class="flex items-center justify-between gap-3"><span class="rounded-full bg-white/60 px-3 py-1 text-xs font-semibold">@Card.Mastery</span><span class="text-xs">Due @Card.NextReviewAt.ToLocalTime().ToString("MMM d")</span></div>
+    <h3 class="mt-4 font-bold">@Card.Question</h3>
+    @if (revealed) { <div class="mt-4 rounded-2xl bg-white/60 p-4 text-sm dark:bg-brand-950/60">@Card.Answer</div><div class="mt-4 flex flex-wrap gap-2">@foreach (var rating in Enum.GetValues<ReviewRating>()) { <button class="rounded-full bg-white px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50" @onclick="() => OnRate.InvokeAsync((Card, rating))">@rating</button> }</div> }
+    else { <button class="pill mt-4 bg-brand-600 px-4 py-2 text-sm text-white" @onclick="() => revealed = true">Reveal</button> }
+</article>
+@code { [Parameter, EditorRequired] public PracticeCard Card { get; set; } = new(); [Parameter] public EventCallback<(PracticeCard Card, ReviewRating Rating)> OnRate { get; set; } private bool revealed; }

@@ -1,15 +1,17 @@
 @implements IDisposable
 @inject IMarkdownService Markdown
 @inject IConceptTagParser TagParser
+@inject ITextSelectionService Selection
 
 <article id="block-@Block.Id" class="surface-card ring-1 ring-brand-100 dark:ring-brand-800">
-    <div class="mb-4 flex items-center justify-between gap-3"><TimestampBadge Seconds="@Block.TimestampSec" OnSeek="OnSeek" /><button class="rounded-full px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50" @onclick="() => OnDelete.InvokeAsync(Block)">Remove</button></div>
+    <div class="mb-4 flex items-center justify-between gap-3"><TimestampBadge Seconds="@Block.TimestampSec" OnSeek="OnSeek" /><div class="flex gap-2"><button class="rounded-full bg-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-700" @onclick="OpenCardAsync">Make card</button><button class="rounded-full px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50" @onclick="() => OnDelete.InvokeAsync(Block)">Remove</button></div></div>
     <div class="grid gap-4 lg:grid-cols-2">
-        <label class="text-sm font-semibold">Markdown<textarea class="mt-2 min-h-52 w-full resize-y rounded-2xl bg-brand-50 p-4 font-mono text-sm text-ink-950 focus:ring-brand-600 dark:bg-brand-950 dark:text-white" value="@Block.Markdown" @oninput="ChangedAsync" placeholder="Write notes with **Markdown** and #concept-tags…"></textarea></label>
+        <label class="text-sm font-semibold">Markdown<textarea @ref="editor" class="mt-2 min-h-52 w-full resize-y rounded-2xl bg-brand-50 p-4 font-mono text-sm text-ink-950 focus:ring-brand-600 dark:bg-brand-950 dark:text-white" value="@Block.Markdown" @oninput="ChangedAsync" placeholder="Write notes with **Markdown** and #concept-tags…"></textarea></label>
         <section aria-label="Markdown preview"><p class="mb-2 text-sm font-semibold">Preview</p><div class="prose prose-sm min-h-52 max-w-none rounded-2xl bg-brand-50 p-4 text-ink-950 dark:bg-brand-950 dark:text-brand-50">@((MarkupString)preview)</div></section>
     </div>
     @if (Block.Tags.Count > 0) { <div class="mt-4 flex flex-wrap gap-2">@foreach (var tag in Block.Tags) { <a href="/concepts#@tag" class="rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-700 dark:text-white">#@tag</a> }</div> }
     <p class="mt-3 text-right text-[11px] text-ink-500 dark:text-brand-200">@saveState</p>
+    @if (cardOpen) { <div class="mt-4 grid gap-3 rounded-2xl bg-brand-50 p-4 dark:bg-brand-950"><label class="text-xs font-semibold">Question<input class="field mt-1 w-full shadow-none" @bind="question" /></label><label class="text-xs font-semibold">Answer<textarea class="mt-1 min-h-20 w-full rounded-2xl bg-white p-3 text-sm text-ink-950 dark:bg-brand-900 dark:text-white" @bind="answer"></textarea></label><div class="flex gap-2"><PillButton Disabled="@(string.IsNullOrWhiteSpace(question) || string.IsNullOrWhiteSpace(answer))" OnClick="CreateCardAsync">Save card</PillButton><button class="pill bg-white text-brand-700" @onclick="() => cardOpen = false">Cancel</button></div></div> }
 </article>
 
 @code {
@@ -17,7 +19,8 @@
     [Parameter] public EventCallback<double> OnSeek { get; set; }
     [Parameter] public EventCallback<NoteBlock> OnSave { get; set; }
     [Parameter] public EventCallback<NoteBlock> OnDelete { get; set; }
-    private string preview = string.Empty; private string saveState = "Saved"; private CancellationTokenSource? debounce;
+    [Parameter] public EventCallback<PracticeCardRequest> OnCreateCard { get; set; }
+    private ElementReference editor; private string preview = string.Empty; private string saveState = "Saved"; private CancellationTokenSource? debounce; private bool cardOpen; private string question = string.Empty; private string answer = string.Empty;
     protected override void OnParametersSet() => preview = Markdown.RenderSafe(Block.Markdown);
     private async Task ChangedAsync(ChangeEventArgs e)
     {
@@ -25,5 +28,7 @@
         debounce?.Cancel(); debounce?.Dispose(); debounce = new CancellationTokenSource();
         try { await Task.Delay(600, debounce.Token); await OnSave.InvokeAsync(Block); saveState = "Saved"; } catch (OperationCanceledException) { }
     }
+    private async Task OpenCardAsync() { answer = await Selection.GetSelectedTextAsync(editor); cardOpen = true; }
+    private async Task CreateCardAsync() { if (string.IsNullOrWhiteSpace(question) || string.IsNullOrWhiteSpace(answer)) return; await OnCreateCard.InvokeAsync(new(Block.Id, question.Trim(), answer.Trim())); cardOpen = false; question = answer = string.Empty; }
     public void Dispose() { debounce?.Cancel(); debounce?.Dispose(); }
 }

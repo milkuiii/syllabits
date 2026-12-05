@@ -18,5 +18,6 @@ builder.Services.AddScoped<SessionState>();
 builder.Services.AddScoped<IAudioService, AudioService>();
 builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
 builder.Services.AddScoped<ISpeechService, SpeechService>();
+builder.Services.AddScoped<ITextSelectionService, TextSelectionService>();
 
 await builder.Build().RunAsync();

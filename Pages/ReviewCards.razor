@@ -1,0 +1,6 @@
+@page "/review"
+@inject IStorageService Storage
+@inject IReviewScheduler Scheduler
+<PageTitle>Review · Syllabits</PageTitle><div class="mx-auto max-w-3xl"><h1 class="text-3xl font-semibold">Review</h1><p class="mt-2 text-ink-700 dark:text-brand-100">Cards due now, ordered for focused active recall.</p>
+@if (loading) { <div class="mt-7 h-52 animate-pulse rounded-3xl bg-brand-200"></div> } else if (cards.Count == 0) { <div class="surface-card mt-7 text-center"><h2 class="font-bold">You’re caught up</h2><p class="mt-2 text-sm text-ink-700 dark:text-brand-100">Create cards from selected note text or return when the next review is due.</p></div> } else { <div class="mt-7 space-y-4">@foreach (var card in cards) { <PracticeCardView Card="@card" OnRate="RateAsync" /> }</div> }</div>
+@code { private bool loading = true; private List<PracticeCard> cards = []; protected override async Task OnInitializedAsync() { var now = DateTimeOffset.UtcNow; cards = (await Storage.GetCardsAsync()).Where(x => x.NextReviewAt <= now && x.Mastery != Mastery.Mastered).OrderBy(x => x.NextReviewAt).ToList(); loading = false; } private async Task RateAsync((PracticeCard Card, ReviewRating Rating) value) { Scheduler.Schedule(value.Card, value.Rating, DateTimeOffset.UtcNow); await Storage.SaveCardAsync(value.Card); cards.Remove(value.Card); } }
