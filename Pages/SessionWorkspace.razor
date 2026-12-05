@@ -3,14 +3,17 @@
 @inject IStorageService Storage
 @inject SessionState State
 @inject NavigationManager Navigation
+@inject IExamHintScanner HintScanner
 <PageTitle>@(session?.Title ?? "Session") · Syllabits</PageTitle>
 @if (loading) { <div class="h-28 animate-pulse rounded-3xl bg-brand-200"></div> }
 else if (session is null) { <div class="surface-card"><h1 class="text-2xl font-semibold">Session not found</h1><PillButton Href="/sessions" Classes="mt-4 bg-brand-600 text-white">Back to sessions</PillButton></div> }
 else {
-    <AudioDock @ref="audioDock" Session="@session" SessionChanged="SaveAsync" />
+    <AudioDock @ref="audioDock" Session="@session" SessionChanged="SaveAsync" TranscriptFinalized="TranscriptFinalizedAsync" />
     <header class="mt-6 flex flex-wrap items-end justify-between gap-3"><label class="min-w-0 flex-1 text-sm font-semibold">Session title<input class="field mt-2 w-full" @bind="session.Title" @bind:after="SaveTitleAsync" /></label><span class="rounded-full bg-brand-100 px-3 py-2 text-xs font-semibold text-brand-700">@session.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</span></header>
     <div class="my-6 flex flex-wrap gap-3"><PillButton OnClick="AddMarkdownBlockAsync"><span aria-hidden="true">+</span> Markdown note</PillButton><PillButton Disabled="true" Classes="bg-brand-100 text-brand-700">Whiteboard · coming next</PillButton></div>
     <NoteBlockList Blocks="@session.Blocks.Where(x => x.Type == NoteBlockType.Markdown).ToArray()" OnSeek="SeekAsync" OnSave="SaveBlockAsync" OnDelete="DeleteBlockAsync" />
+    <div class="mt-6 grid gap-6 lg:grid-cols-2"><section><SectionHeader Title="Transcript" /><div class="surface-card max-h-80 overflow-y-auto">@if (session.Transcript.Count == 0) { <p class="text-sm text-ink-700 dark:text-brand-100">Final speech phrases appear here while recording in supported browsers.</p> } else { <ul class="space-y-3">@foreach (var line in session.Transcript.OrderBy(x => x.StartSec)) { <li class="flex items-start gap-3"><TimestampBadge Seconds="@line.StartSec" OnSeek="SeekAsync" /><span class="text-sm">@line.Text</span></li> }</ul> }</div></section>
+    <section><SectionHeader Title="Exam hints" Href="/exam-hints" /><div class="surface-card">@if (session.ExamHints.Count(x => !x.Dismissed) == 0) { <p class="text-sm text-ink-700 dark:text-brand-100">Keyword matches such as “important” and “will be on” appear here.</p> } else { <ul class="space-y-3">@foreach (var hint in session.ExamHints.Where(x => !x.Dismissed)) { <li><div class="flex items-start gap-2"><TimestampBadge Seconds="@hint.TimestampSec" OnSeek="SeekAsync" /><span class="text-sm"><strong>@hint.MatchedPhrase</strong> · @hint.Text</span></div><button class="mt-1 text-xs font-semibold text-brand-700" @onclick="() => DismissHintAsync(hint.Id)">Dismiss</button></li> }</ul> }</div></section></div>
 }
 @code {
     [Parameter] public Guid? Id { get; set; }
@@ -23,4 +26,6 @@ else {
     private async Task SaveBlockAsync(NoteBlock block) { if (session is null) return; var index = session.Blocks.FindIndex(x => x.Id == block.Id); if (index >= 0) session.Blocks[index] = block; await Storage.SaveSessionAsync(session); }
     private async Task DeleteBlockAsync(NoteBlock block) { if (session is null) return; session.Blocks.RemoveAll(x => x.Id == block.Id); await Storage.SaveSessionAsync(session); }
     private async Task SeekAsync(double seconds) { if (audioDock is not null) await audioDock.SeekAndPlayAsync(seconds); }
+    private async Task TranscriptFinalizedAsync(TranscriptLine line) { if (session is null) return; session.Transcript.Add(line); var profile = await Storage.GetProfileAsync(); session.ExamHints.AddRange(HintScanner.Scan(line, profile.ExamKeywords is { Length: > 0 } ? profile.ExamKeywords : ExamHintScanner.DefaultKeywords)); await Storage.SaveSessionAsync(session); await InvokeAsync(StateHasChanged); }
+    private async Task DismissHintAsync(Guid hintId) { if (session is null) return; var index = session.ExamHints.FindIndex(x => x.Id == hintId); if (index >= 0) session.ExamHints[index] = session.ExamHints[index] with { Dismissed = true }; await Storage.SaveSessionAsync(session); }
 }

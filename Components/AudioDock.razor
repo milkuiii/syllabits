@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject IAudioService Audio
 @inject SessionState State
+@inject ISpeechService Speech
 
 <section class="brand-gradient sticky top-3 z-40 rounded-3xl p-3 text-white shadow-soft" aria-label="Lecture audio controls">
     <audio @ref="audioElement" preload="metadata"></audio>
@@ -21,6 +22,7 @@
 @code {
     [Parameter, EditorRequired] public Session Session { get; set; } = new();
     [Parameter] public EventCallback<Session> SessionChanged { get; set; }
+    [Parameter] public EventCallback<TranscriptLine> TranscriptFinalized { get; set; }
     private ElementReference audioElement; private DotNetObjectReference<AudioDock>? self; private double current; private double duration; private double speed = 1; private bool paused = true; private bool recording; private string? status; private bool initialized;
     protected override async Task OnAfterRenderAsync(bool firstRender) { if (!firstRender) return; self = DotNetObjectReference.Create(this); await Audio.InitializeAsync(audioElement, self); initialized = true; if (!string.IsNullOrWhiteSpace(Session.AudioBlobId)) { var asset = await Audio.LoadStoredAsync(audioElement, Session.AudioBlobId); if (asset is not null) { duration = asset.Duration; State.SetElapsed(0); StateHasChanged(); } } }
     [JSInvokable] public Task AudioTimeChanged(double elapsed, double total, bool isPaused) { current = elapsed; if (double.IsFinite(total)) duration = total; paused = isPaused; State.SetElapsed(elapsed); return InvokeAsync(StateHasChanged); }
@@ -30,7 +32,9 @@
     private async Task SeekChangedAsync(ChangeEventArgs e) { if (double.TryParse(e.Value?.ToString(), out var value)) await Audio.SeekAsync(audioElement, value); }
     private async Task SpeedChangedAsync(ChangeEventArgs e) { if (double.TryParse(e.Value?.ToString(), out speed)) await Audio.SetSpeedAsync(audioElement, speed); }
     private async Task LoadFileAsync(InputFileChangeEventArgs e) { try { status = "Importing audio…"; var asset = await Audio.LoadFileAsync(audioElement, e.File, $"audio-{Session.Id:N}"); await ApplyAssetAsync(asset); status = "Audio stored in this browser"; } catch (Exception ex) { status = $"Could not load audio: {ex.Message}"; } }
-    private async Task ToggleRecordingAsync() { try { if (!recording) { await Audio.StartRecordingAsync(); recording = true; status = "Recording…"; } else { var asset = await Audio.StopRecordingAsync(audioElement, $"audio-{Session.Id:N}"); recording = false; await ApplyAssetAsync(asset); status = "Recording saved and ready to seek"; } } catch (JSException ex) { recording = false; status = ex.Message.Contains("Permission", StringComparison.OrdinalIgnoreCase) ? "Microphone permission was denied." : $"Recording unavailable: {ex.Message}"; } }
+    private async Task ToggleRecordingAsync() { try { if (!recording) { await Audio.StartRecordingAsync(); recording = true; var speech = await Speech.StartAsync(self!); status = speech ? "Recording and transcribing…" : "Recording… Speech recognition is unavailable in this browser."; } else { await Speech.StopAsync(); var asset = await Audio.StopRecordingAsync(audioElement, $"audio-{Session.Id:N}"); recording = false; await ApplyAssetAsync(asset); status = "Recording saved and ready to seek"; } } catch (JSException ex) { recording = false; status = ex.Message.Contains("Permission", StringComparison.OrdinalIgnoreCase) ? "Microphone permission was denied." : $"Recording unavailable: {ex.Message}"; } }
+    [JSInvokable] public async Task SpeechResult(string text, bool isFinal) { if (isFinal && !string.IsNullOrWhiteSpace(text)) await TranscriptFinalized.InvokeAsync(new TranscriptLine(Guid.NewGuid(), Session.Id, State.ElapsedSeconds, text)); }
+    [JSInvokable] public Task SpeechError(string error) { status = error == "not-allowed" ? "Speech permission was denied; audio recording can continue." : $"Speech recognition paused: {error}"; return InvokeAsync(StateHasChanged); }
     private async Task ApplyAssetAsync(AudioAsset? asset) { if (asset is null) return; Session.AudioBlobId = asset.BlobId; Session.AudioDurationSec = asset.Duration; duration = asset.Duration; await SessionChanged.InvokeAsync(Session); }
-    public async ValueTask DisposeAsync() { if (initialized) await Audio.DisposePlayerAsync(audioElement); self?.Dispose(); }
+    public async ValueTask DisposeAsync() { await Speech.StopAsync(); if (initialized) await Audio.DisposePlayerAsync(audioElement); self?.Dispose(); }
 }
