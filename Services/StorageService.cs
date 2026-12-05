@@ -1,4 +1,5 @@
 using Microsoft.JSInterop;
+using Microsoft.AspNetCore.Components.Forms;
 using Syllabits.Models;
 
 namespace Syllabits.Services;
@@ -16,9 +17,12 @@ public interface IStorageService
     ValueTask<UserProfile> GetProfileAsync();
     ValueTask SaveProfileAsync(UserProfile profile);
     ValueTask<StorageEstimate> EstimateAsync();
+    ValueTask ExportAsync();
+    ValueTask<ImportSummary> ImportAsync(IBrowserFile file);
 }
 
 public sealed record StorageEstimate(long Usage, long Quota);
+public sealed record ImportSummary(int Courses, int Sessions, int Blobs);
 
 public sealed class StorageService(IJSRuntime js) : IStorageService, IAsyncDisposable
 {
@@ -36,6 +40,8 @@ public sealed class StorageService(IJSRuntime js) : IStorageService, IAsyncDispo
     public async ValueTask<UserProfile> GetProfileAsync() => await (await ModuleAsync()).InvokeAsync<UserProfile?>("getSetting", "profile") ?? new();
     public async ValueTask SaveProfileAsync(UserProfile profile) => await (await ModuleAsync()).InvokeVoidAsync("putSetting", "profile", profile);
     public async ValueTask<StorageEstimate> EstimateAsync() => await (await ModuleAsync()).InvokeAsync<StorageEstimate>("estimate");
+    public async ValueTask ExportAsync() => await (await ModuleAsync()).InvokeVoidAsync("exportData");
+    public async ValueTask<ImportSummary> ImportAsync(IBrowserFile file) { await using var stream = file.OpenReadStream(1024L * 1024 * 1024); using var reference = new DotNetStreamReference(stream); return await (await ModuleAsync()).InvokeAsync<ImportSummary>("importData", reference); }
 
     public async ValueTask DisposeAsync() { if (module is not null) await module.DisposeAsync(); }
 }

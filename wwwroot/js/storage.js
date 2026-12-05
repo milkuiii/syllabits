@@ -67,3 +67,18 @@ export async function putBlob(id, blob, metadata = {}) {
 export async function getBlob(id) {
   return get('blobs', id);
 }
+
+function blobToDataUrl(blob) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); }); }
+export async function exportData() {
+  const [courses, sessions, cards, profile, blobRecords] = await Promise.all([all('courses'), all('sessions'), all('cards'), getSetting('profile'), all('blobs')]);
+  const blobs = await Promise.all(blobRecords.map(async ({ blob, ...metadata }) => ({ ...metadata, data: await blobToDataUrl(blob) })));
+  const payload = JSON.stringify({ format: 'syllabits', version: 1, exportedAt: new Date().toISOString(), courses, sessions, cards, profile, blobs });
+  const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = `syllabits-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(url);
+}
+export async function importData(streamReference) {
+  const bytes = await streamReference.arrayBuffer(); const payload = JSON.parse(new TextDecoder().decode(bytes));
+  if (payload.format !== 'syllabits' || payload.version !== 1) throw new Error('This is not a supported Syllabits export.');
+  for (const value of payload.courses || []) await put('courses', value); for (const value of payload.sessions || []) await put('sessions', value); for (const value of payload.cards || []) await put('cards', value); if (payload.profile) await putSetting('profile', payload.profile);
+  for (const value of payload.blobs || []) { const response = await fetch(value.data); const blob = await response.blob(); const { data, ...metadata } = value; await putBlob(value.id, blob, metadata); }
+  return { courses: payload.courses?.length || 0, sessions: payload.sessions?.length || 0, blobs: payload.blobs?.length || 0 };
+}
