@@ -1,0 +1,14 @@
+#!/bin/sh
+message_file="$1"
+first_line=$(head -n 1 "$message_file")
+
+case "$first_line" in
+  Merge\ *|Revert\ \"*) exit 0 ;;
+esac
+
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .{1,72}$'
+if ! printf '%s\n' "$first_line" | grep -Eq "$pattern"; then
+  printf '%s\n' "Commit message must follow Conventional Commits." >&2
+  printf '%s\n' "Expected: type(optional-scope): lowercase imperative description" >&2
+  exit 1
+fi
