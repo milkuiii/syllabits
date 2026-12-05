@@ -59,3 +59,11 @@ export async function estimate() {
   const result = await navigator.storage?.estimate?.();
   return { usage: result?.usage || 0, quota: result?.quota || 0 };
 }
+
+export async function putBlob(id, blob, metadata = {}) {
+  await put('blobs', { id, blob, ...metadata });
+}
+
+export async function getBlob(id) {
+  return get('blobs', id);
+}

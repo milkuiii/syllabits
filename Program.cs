@@ -15,5 +15,6 @@ builder.Services.AddSingleton<IReviewScheduler, ReviewScheduler>();
 builder.Services.AddSingleton<IDashboardStatsService, DashboardStatsService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
 builder.Services.AddScoped<SessionState>();
+builder.Services.AddScoped<IAudioService, AudioService>();
 
 await builder.Build().RunAsync();
