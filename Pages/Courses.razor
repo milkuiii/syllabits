@@ -1,2 +1,23 @@
 @page "/courses"
-<PageTitle>Courses · Syllabits</PageTitle><h1 class="text-3xl font-semibold">Courses</h1><p class="mt-2 text-ink-700 dark:text-brand-100">Keep every lecture and study thread together.</p>
+@inject IStorageService Storage
+<PageTitle>Courses · Syllabits</PageTitle>
+<section class="brand-gradient rounded-3xl p-7 text-white"><p class="text-sm text-brand-50">Study library</p><h1 class="mt-1 text-3xl font-semibold">Courses</h1><p class="mt-2 text-sm text-brand-50">Keep every lecture and study thread together.</p></section>
+<div class="mt-7 flex items-end gap-3 rounded-3xl bg-white p-4 shadow-card dark:bg-brand-900">
+    <label class="min-w-0 flex-1 text-sm font-semibold">Course name<input class="field mt-2 w-full bg-brand-50 shadow-none dark:bg-brand-800" @bind="newCourseName" @bind:event="oninput" placeholder="e.g. Organic Chemistry" /></label>
+    <PillButton Disabled="@string.IsNullOrWhiteSpace(newCourseName)" OnClick="AddCourseAsync">Add course</PillButton>
+</div>
+@if (loading) { <div class="mt-7 grid gap-4 sm:grid-cols-2"><div class="h-44 animate-pulse rounded-3xl bg-brand-200"></div><div class="h-44 animate-pulse rounded-3xl bg-brand-200"></div></div> }
+else if (courses.Count == 0) { <div class="surface-card mt-7 text-center"><h2 class="font-bold">No courses yet</h2><p class="mt-2 text-sm text-ink-700 dark:text-brand-100">Name your first course above to start capturing lecture moments.</p></div> }
+else { <div class="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">@foreach (var course in courses) { <CourseCard Name="@course.Name" SessionCount="@SessionCount(course.Id)" Href="@($"/courses/{course.Id}")" /> }</div> }
+@if (!string.IsNullOrWhiteSpace(error)) { <p class="mt-4 rounded-2xl bg-red-50 p-4 text-sm text-red-800" role="alert">@error</p> }
+
+@code {
+    private List<Course> courses = [];
+    private List<Session> sessions = [];
+    private string newCourseName = string.Empty;
+    private string? error;
+    private bool loading = true;
+    protected override async Task OnInitializedAsync() { try { courses = (await Storage.GetCoursesAsync()).OrderByDescending(x => x.UpdatedAt).ToList(); sessions = (await Storage.GetSessionsAsync()).ToList(); } catch (JSException ex) { error = $"Browser storage is unavailable: {ex.Message}"; } finally { loading = false; } }
+    private int SessionCount(Guid id) => sessions.Count(x => x.CourseId == id);
+    private async Task AddCourseAsync() { if (string.IsNullOrWhiteSpace(newCourseName)) return; var course = new Course(Guid.NewGuid(), newCourseName.Trim(), "brand-600", DateTimeOffset.UtcNow); try { await Storage.SaveCourseAsync(course); courses.Insert(0, course); newCourseName = string.Empty; } catch (JSException ex) { error = $"Could not save the course: {ex.Message}"; } }
+}

@@ -1,0 +1,14 @@
+@page "/courses/{Id:guid}"
+@inject IStorageService Storage
+<PageTitle>@(course?.Name ?? "Course") · Syllabits</PageTitle>
+@if (loading) { <div class="h-40 animate-pulse rounded-3xl bg-brand-200"></div> }
+else if (course is null) { <div class="surface-card"><h1 class="text-2xl font-semibold">Course not found</h1><PillButton Href="/courses" Classes="mt-5 bg-brand-600 text-white">Back to courses</PillButton></div> }
+else {
+    <section class="brand-gradient rounded-3xl p-7 text-white"><p class="text-sm text-brand-50">Course workspace</p><h1 class="mt-1 text-3xl font-semibold">@course.Name</h1><p class="mt-2 text-sm text-brand-50">@sessions.Count lecture sessions</p><div class="mt-5"><PillButton Href="@($"/sessions/new?course={course.Id}")" Classes="bg-white text-brand-700">New session</PillButton></div></section>
+    <section class="mt-7"><SectionHeader Title="Sessions" />@if (sessions.Count == 0) { <div class="surface-card text-sm text-ink-700 dark:text-brand-100">Start a session to record audio and attach timestamped notes.</div> } else { <div class="grid gap-4">@foreach (var session in sessions) { <a class="surface-card block" href="@($"/sessions/{session.Id}")"><strong>@session.Title</strong><span class="mt-1 block text-sm text-ink-700 dark:text-brand-100">@session.CreatedAt.ToLocalTime().ToString("MMM d, yyyy") · @TimestampFormatter.Format(session.AudioDurationSec)</span></a> }</div> }</section>
+}
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private Course? course; private List<Session> sessions = []; private bool loading = true;
+    protected override async Task OnParametersSetAsync() { var courses = await Storage.GetCoursesAsync(); course = courses.FirstOrDefault(x => x.Id == Id); sessions = (await Storage.GetSessionsAsync()).Where(x => x.CourseId == Id).OrderByDescending(x => x.CreatedAt).ToList(); loading = false; }
+}

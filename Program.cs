@@ -13,5 +13,7 @@ builder.Services.AddSingleton<IExamHintScanner, ExamHintScanner>();
 builder.Services.AddSingleton<IConceptTagParser, ConceptTagParser>();
 builder.Services.AddSingleton<IReviewScheduler, ReviewScheduler>();
 builder.Services.AddSingleton<IDashboardStatsService, DashboardStatsService>();
+builder.Services.AddScoped<IStorageService, StorageService>();
+builder.Services.AddScoped<SessionState>();
 
 await builder.Build().RunAsync();
