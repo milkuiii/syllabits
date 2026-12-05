@@ -16,5 +16,6 @@ builder.Services.AddSingleton<IDashboardStatsService, DashboardStatsService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
 builder.Services.AddScoped<SessionState>();
 builder.Services.AddScoped<IAudioService, AudioService>();
+builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
 
 await builder.Build().RunAsync();

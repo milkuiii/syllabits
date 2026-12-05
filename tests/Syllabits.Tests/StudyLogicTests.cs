@@ -52,4 +52,13 @@ public sealed class StudyLogicTests
         Assert.Equal(1, stats.Mastered);
         Assert.Equal(1.5, stats.RecordedHours);
     }
+
+    [Fact]
+    public void Markdown_renderer_removes_active_content()
+    {
+        var html = new MarkdownService().RenderSafe("**safe** <script>alert(1)</script> [bad](javascript:alert(1))");
+        Assert.Contains("<strong>safe</strong>", html);
+        Assert.DoesNotContain("script", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("javascript:", html, StringComparison.OrdinalIgnoreCase);
+    }
 }

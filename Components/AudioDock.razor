@@ -25,6 +25,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender) { if (!firstRender) return; self = DotNetObjectReference.Create(this); await Audio.InitializeAsync(audioElement, self); initialized = true; if (!string.IsNullOrWhiteSpace(Session.AudioBlobId)) { var asset = await Audio.LoadStoredAsync(audioElement, Session.AudioBlobId); if (asset is not null) { duration = asset.Duration; State.SetElapsed(0); StateHasChanged(); } } }
     [JSInvokable] public Task AudioTimeChanged(double elapsed, double total, bool isPaused) { current = elapsed; if (double.IsFinite(total)) duration = total; paused = isPaused; State.SetElapsed(elapsed); return InvokeAsync(StateHasChanged); }
     private async Task ToggleAsync() { if (initialized) await Audio.ToggleAsync(audioElement); }
+    public async Task SeekAndPlayAsync(double seconds) { if (initialized) await Audio.SeekAsync(audioElement, seconds, true); }
     private async Task SkipAsync(double delta) => await Audio.SkipAsync(audioElement, delta);
     private async Task SeekChangedAsync(ChangeEventArgs e) { if (double.TryParse(e.Value?.ToString(), out var value)) await Audio.SeekAsync(audioElement, value); }
     private async Task SpeedChangedAsync(ChangeEventArgs e) { if (double.TryParse(e.Value?.ToString(), out speed)) await Audio.SetSpeedAsync(audioElement, speed); }

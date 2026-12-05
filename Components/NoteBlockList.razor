@@ -1,0 +1,10 @@
+<div class="space-y-4">
+    @if (Blocks.Count == 0) { <div class="surface-card text-center"><h2 class="font-bold">No notes yet</h2><p class="mt-1 text-sm text-ink-700 dark:text-brand-100">Play or record audio, then add a block to capture its current timestamp.</p></div> }
+    @foreach (var block in Blocks.OrderBy(x => x.CreatedAt)) { <MarkdownBlock Block="@block" OnSeek="OnSeek" OnSave="OnSave" OnDelete="OnDelete" /> }
+</div>
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<NoteBlock> Blocks { get; set; } = [];
+    [Parameter] public EventCallback<double> OnSeek { get; set; }
+    [Parameter] public EventCallback<NoteBlock> OnSave { get; set; }
+    [Parameter] public EventCallback<NoteBlock> OnDelete { get; set; }
+}

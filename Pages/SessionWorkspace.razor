@@ -7,15 +7,20 @@
 @if (loading) { <div class="h-28 animate-pulse rounded-3xl bg-brand-200"></div> }
 else if (session is null) { <div class="surface-card"><h1 class="text-2xl font-semibold">Session not found</h1><PillButton Href="/sessions" Classes="mt-4 bg-brand-600 text-white">Back to sessions</PillButton></div> }
 else {
-    <AudioDock Session="@session" SessionChanged="SaveAsync" />
+    <AudioDock @ref="audioDock" Session="@session" SessionChanged="SaveAsync" />
     <header class="mt-6 flex flex-wrap items-end justify-between gap-3"><label class="min-w-0 flex-1 text-sm font-semibold">Session title<input class="field mt-2 w-full" @bind="session.Title" @bind:after="SaveTitleAsync" /></label><span class="rounded-full bg-brand-100 px-3 py-2 text-xs font-semibold text-brand-700">@session.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</span></header>
-    <div class="surface-card mt-6 text-center"><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-brand-700"><Icon Name="review" /></span><h2 class="mt-3 font-bold">Drop a timestamped note</h2><p class="mt-1 text-sm text-ink-700 dark:text-brand-100">Markdown and whiteboard blocks are the next tools in this workspace.</p></div>
+    <div class="my-6 flex flex-wrap gap-3"><PillButton OnClick="AddMarkdownBlockAsync"><span aria-hidden="true">+</span> Markdown note</PillButton><PillButton Disabled="true" Classes="bg-brand-100 text-brand-700">Whiteboard · coming next</PillButton></div>
+    <NoteBlockList Blocks="@session.Blocks.Where(x => x.Type == NoteBlockType.Markdown).ToArray()" OnSeek="SeekAsync" OnSave="SaveBlockAsync" OnDelete="DeleteBlockAsync" />
 }
 @code {
     [Parameter] public Guid? Id { get; set; }
     [SupplyParameterFromQuery(Name = "course")] public Guid? CourseId { get; set; }
-    private Session? session; private bool loading = true;
+    private Session? session; private AudioDock? audioDock; private bool loading = true;
     protected override async Task OnParametersSetAsync() { if (Id is not null) session = await Storage.GetSessionAsync(Id.Value); else { session = new Session { CourseId = CourseId ?? Guid.Empty, Title = $"Lecture {DateTime.Now:MMM d}" }; await Storage.SaveSessionAsync(session); Navigation.NavigateTo($"/sessions/{session.Id}", replace: true); } State.SetSession(session); loading = false; }
     private async Task SaveTitleAsync() { if (session is not null) await Storage.SaveSessionAsync(session); }
     private async Task SaveAsync(Session value) { session = value; await Storage.SaveSessionAsync(value); }
+    private async Task AddMarkdownBlockAsync() { if (session is null) return; session.Blocks.Add(new NoteBlock { SessionId = session.Id, Type = NoteBlockType.Markdown, TimestampSec = State.ElapsedSeconds }); await Storage.SaveSessionAsync(session); }
+    private async Task SaveBlockAsync(NoteBlock block) { if (session is null) return; var index = session.Blocks.FindIndex(x => x.Id == block.Id); if (index >= 0) session.Blocks[index] = block; await Storage.SaveSessionAsync(session); }
+    private async Task DeleteBlockAsync(NoteBlock block) { if (session is null) return; session.Blocks.RemoveAll(x => x.Id == block.Id); await Storage.SaveSessionAsync(session); }
+    private async Task SeekAsync(double seconds) { if (audioDock is not null) await audioDock.SeekAndPlayAsync(seconds); }
 }

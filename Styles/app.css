@@ -17,4 +17,14 @@
   .pill { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold; }
   .field { @apply rounded-full bg-white px-5 py-3 text-sm text-ink-950 shadow-card placeholder:text-ink-500 dark:bg-brand-900 dark:text-white; }
   .brand-gradient { @apply bg-gradient-to-br from-brand-500 to-brand-700; }
+  .prose h1,.prose h2,.prose h3 { @apply mb-2 mt-4 font-bold; }
+  .prose p { @apply my-2; }
+  .prose ul { @apply my-2 list-disc pl-5; }
+  .prose ol { @apply my-2 list-decimal pl-5; }
+  .prose pre { @apply my-3 overflow-x-auto rounded-xl bg-brand-950 p-3 text-brand-50; }
+  .prose code { @apply rounded bg-brand-100 px-1 py-0.5 font-mono text-sm text-brand-800; }
+  .prose pre code { @apply bg-transparent p-0 text-brand-50; }
+  .prose table { @apply my-3 w-full border-collapse text-sm; }
+  .prose th,.prose td { @apply border border-brand-200 p-2 text-left; }
+  .prose blockquote { @apply border-l-4 border-brand-400 pl-4 text-ink-700; }
 }
