@@ -9,5 +9,9 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddScoped<IThemeService, ThemeService>();
+builder.Services.AddSingleton<IExamHintScanner, ExamHintScanner>();
+builder.Services.AddSingleton<IConceptTagParser, ConceptTagParser>();
+builder.Services.AddSingleton<IReviewScheduler, ReviewScheduler>();
+builder.Services.AddSingleton<IDashboardStatsService, DashboardStatsService>();
 
 await builder.Build().RunAsync();
