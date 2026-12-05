@@ -1,0 +1,16 @@
+bin/
+obj/
+output/
+node_modules/
+wwwroot/css/app.css
+.vercel/
+.env
+.env.*
+!.env.example
+.idea/
+.vs/
+*.user
+*.suo
+TestResults/
+playwright-report/
+
