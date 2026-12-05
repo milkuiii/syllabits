@@ -1,0 +1,20 @@
+@font-face { font-family:'Poppins'; src:url('/fonts/poppins-400.woff2') format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Poppins'; src:url('/fonts/poppins-500.woff2') format('woff2'); font-weight:500; font-display:swap; }
+@font-face { font-family:'Poppins'; src:url('/fonts/poppins-600.woff2') format('woff2'); font-weight:600; font-display:swap; }
+@font-face { font-family:'Poppins'; src:url('/fonts/poppins-700.woff2') format('woff2'); font-weight:700; font-display:swap; }
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  html { @apply bg-brand-100 font-sans text-ink-950 antialiased; }
+  body { @apply min-h-screen bg-brand-100 dark:bg-brand-900 dark:text-white; }
+  button,a,input,textarea,select { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2; }
+  button,a { @apply transition-colors; }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; } }
+}
+@layer components {
+  .surface-card { @apply rounded-3xl bg-white p-5 shadow-card dark:bg-brand-900/70; }
+  .pill { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold; }
+  .field { @apply rounded-full bg-white px-5 py-3 text-sm text-ink-950 shadow-card placeholder:text-ink-500 dark:bg-brand-900 dark:text-white; }
+  .brand-gradient { @apply bg-gradient-to-br from-brand-500 to-brand-700; }
+}
