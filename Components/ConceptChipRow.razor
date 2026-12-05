@@ -1,0 +1,13 @@
+<div class="surface-card">
+    @if (Tags.Count == 0) { <p class="text-sm text-ink-700 dark:text-brand-100">Concept tags such as <strong>#cell-division</strong> will connect notes across courses.</p> }
+    else
+    {
+        <div class="flex flex-wrap gap-3">
+            @foreach (var tag in Tags)
+            {
+                <a href="/concepts#@tag" title="#@tag" class="grid h-12 w-12 place-items-center rounded-full bg-brand-50 font-bold uppercase text-brand-700 ring-2 ring-brand-400 dark:bg-brand-800 dark:text-white">@tag[..1]</a>
+            }
+        </div>
+    }
+</div>
+@code { [Parameter] public IReadOnlyList<string> Tags { get; set; } = Array.Empty<string>(); }

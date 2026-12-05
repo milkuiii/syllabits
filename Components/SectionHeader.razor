@@ -1,0 +1,9 @@
+<div class="mb-4 flex items-center justify-between gap-4">
+    <h2 class="text-lg font-bold">@Title</h2>
+    @if (!string.IsNullOrWhiteSpace(Href)) { <a href="@Href" class="text-sm font-bold text-brand-700 hover:text-brand-800 dark:text-brand-200">@LinkText</a> }
+</div>
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string LinkText { get; set; } = "See all";
+}

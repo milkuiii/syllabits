@@ -1,0 +1,19 @@
+<div class="surface-card">
+    @if (Hints.Count == 0)
+    {
+        <div class="py-5 text-center"><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-brand-700"><Icon Name="hint" /></span><p class="mt-3 text-sm text-ink-700 dark:text-brand-100">Exam cues found in transcripts will collect here.</p></div>
+    }
+    else
+    {
+        <ul class="space-y-4">
+            @foreach (var hint in Hints)
+            {
+                <li><div class="flex items-start justify-between gap-3"><strong class="text-sm">@hint.Title</strong><span class="rounded-full bg-brand-100 px-2 py-1 text-[10px] font-semibold text-brand-700">@hint.Time</span></div><p class="mt-1 text-xs text-ink-700 dark:text-brand-100">@hint.Snippet</p><a href="@hint.Href" class="mt-2 inline-block text-xs font-bold text-brand-700 dark:text-brand-200">Jump to moment</a></li>
+            }
+        </ul>
+    }
+</div>
+@code {
+    [Parameter] public IReadOnlyList<HintItem> Hints { get; set; } = Array.Empty<HintItem>();
+    public sealed record HintItem(string Title, string Snippet, string Time, string Href);
+}

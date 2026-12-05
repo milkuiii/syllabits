@@ -1,0 +1,12 @@
+<a href="@Href" class="surface-card block min-h-36 @(Featured ? "ring-2 ring-brand-600" : "")">
+    <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-white"><Icon Name="@Icon" /></span>
+    <strong class="mt-4 block text-2xl">@Value</strong>
+    <span class="mt-1 block text-sm text-ink-700 dark:text-brand-100">@Label</span>
+</a>
+@code {
+    [Parameter] public string Icon { get; set; } = "review";
+    [Parameter, EditorRequired] public string Value { get; set; } = "0";
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Href { get; set; } = "/";
+    [Parameter] public bool Featured { get; set; }
+}

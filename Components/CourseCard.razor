@@ -1,0 +1,14 @@
+<article class="relative min-h-44 overflow-hidden rounded-3xl bg-brand-200 p-5 text-brand-800 shadow-card dark:bg-brand-800 dark:text-brand-50 @(Featured ? "ring-2 ring-brand-600" : "")">
+    <div class="relative z-10 max-w-[70%]">
+        <p class="text-xs font-semibold uppercase tracking-wider opacity-75">@SessionCount sessions</p>
+        <h3 class="mt-2 text-lg font-bold">@Name</h3>
+        <div class="mt-5"><PillButton Href="@Href" Classes="bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700">Open</PillButton></div>
+    </div>
+    <div class="absolute -bottom-5 -right-4 grid h-32 w-32 rotate-6 place-items-center rounded-3xl bg-white/40 text-brand-700"><Icon Name="courses" Class="h-14 w-14" /></div>
+</article>
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public int SessionCount { get; set; }
+    [Parameter] public string Href { get; set; } = "/courses";
+    [Parameter] public bool Featured { get; set; }
+}
