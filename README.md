@@ -71,6 +71,15 @@ exam phrase boundaries, concept parsing, scheduling, timestamp formatting,
 Markdown sanitization, dashboard aggregation, and key Blazor components.
 Warnings are treated as errors in the application project.
 
+Recording timeline verification used a 60-second WebM recorded in Edge from a
+generated audio stream, with speech events at 5, 19, and 41 seconds and a
+recognizer restart during the second phrase. After reload, transcript and hint
+badges showed those times, the Markdown and whiteboard blocks retained their
+7- and 27-second timestamps, and clicking the second hint started playback at
+19.15 seconds. The uploaded WAV's saved transcript matched the Whisper worker's
+text and timestamp exactly. The recording check used controlled speech events.
+Real microphone speech recognition and its timing accuracy require a separate run.
+
 ## Vercel deployment
 
 Create a Vercel project with:
@@ -110,9 +119,14 @@ cleanup, storage eviction, or switching domains can make it unavailable. The
 Settings page reports the browser quota and provides export/import. Exports
 encode Blobs only for transport; IndexedDB never stores audio/images as base64.
 
-Live Web Speech recognition may use a browser vendor service. Uploaded audio
-is transcribed locally using about 64 MB of model and runtime assets, which are
-loaded when transcription starts. Large one-file
+Live Web Speech recognition may use a browser vendor service. While recording,
+the AudioDock and newly created blocks use a monotonic clock that starts with
+MediaRecorder. Playback uses the saved audio's playhead. Live transcript and
+exam-hint timestamps are estimates because Web Speech does not provide word
+timings. Each phrase uses its first interim result, with a 0.4-second latency
+adjustment. A phrase with only a final result uses that result's arrival time.
+Uploaded audio is transcribed locally using about 64 MB of model and runtime
+assets, which are loaded when transcription starts. Large one-file
 exports are memory-intensive, Mermaid PNG export is not included (SVG is), and
 the optional loop-marker, shortcut, and Pomodoro enhancements are not enabled.
 
