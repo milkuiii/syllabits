@@ -111,6 +111,8 @@ webkit: CSP blocked the injected inline script
 - Windows executed the local verification. No Linux Docker daemon or WSL
   distribution was available. The CRLF and LF equivalence test passed, but
   running both platforms against the same bytes remains unverified here.
+- The final `.vercel/output` uploaded to the preview also passed the local
+  startup and inline-script control in Chromium, Firefox, and WebKit.
 
 ## Vercel preview
 
@@ -196,3 +198,15 @@ SYLLABITS_BROWSERS=chromium,firefox,webkit node scripts/startup-test.mjs
 
 No production deployment, promotion, settings change, or cache purge was
 performed for this implementation.
+
+## Pull request handoff
+
+The implementation is committed on the local fix branch. The branch push
+could not authenticate with the configured GitHub credential helper, so
+there is no open pull request.
+
+```text
+GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never git push -u origin HEAD:refs/heads/fix/csp-import-map-hash
+fatal: Cannot prompt because user interactivity has been disabled.
+fatal: could not read Username for 'https://github.com': terminal prompts disabled
+```
