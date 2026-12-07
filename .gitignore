@@ -17,3 +17,6 @@ dotnet-install.sh
 TestResults/
 playwright-report/
 
+
+.vercel
+.env*
