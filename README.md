@@ -62,11 +62,12 @@ files. The app serves these assets from its own origin.
 npm run css:build
 dotnet test Syllabits.slnx
 dotnet publish Syllabits.csproj -c Release -o output
+node scripts/apply-csp-hash.mjs
 npm run preview
 ```
 
-The preview server serves `output/wwwroot` at `http://127.0.0.1:4173` and uses
-an SPA fallback, so deep routes can be checked directly. The test suite covers
+The preview server serves `.vercel/output/static` at `http://127.0.0.1:4173`
+with the generated deployment headers and an SPA fallback. The test suite covers
 exam phrase boundaries, concept parsing, scheduling, timestamp formatting,
 Markdown sanitization, dashboard aggregation, and key Blazor components.
 Warnings are treated as errors in the application project.
@@ -90,16 +91,43 @@ Create a Vercel project with:
   `vercel.json` in control (`bash build.sh`, `output/wwwroot`)
 - Root directory: repository root
 
-`build.sh` installs the pinned .NET SDK locally, then runs `npm ci`, the
-Tailwind/vendor build, and a trimmed Release publish. `vercel.json` adds the SPA
-rewrite, WebAssembly MIME type, immutable framework/font caching, no-cache app
-shell headers, CSP, microphone policy, and other security headers. Vercel HTTPS
-allows microphone capture; `localhost` is also a secure browser context.
+`build.sh` installs the pinned .NET SDK, builds the vendor assets, and publishes
+the app to `output/wwwroot`. The final step writes Vercel Build Output v3 to
+`.vercel/output`. GitHub Actions generates the same artifact and uses
+`vercel deploy --prebuilt`.
 
-If installing .NET during a Vercel build is too slow, use
-`.github/workflows/deploy-vercel.yml`. Add repository secrets
-`VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`; it builds in GitHub
-Actions and calls `vercel deploy --prebuilt`.
+.NET emits an inline import map that resolves the fingerprinted Blazor runtime.
+`scripts/apply-csp-hash.mjs` reads the final `index.html`, normalizes line endings
+as HTML parsing does, and adds the map's SHA-256 to `script-src`. Regenerate the
+artifact after every publish. The build stops if the map is missing, empty, or
+duplicated. Only existing, fingerprinted framework files get immutable caching.
+
+To run the browser startup and CSP check locally after generating the artifact:
+
+```sh
+npx playwright install chromium
+node scripts/startup-test.mjs
+node scripts/check-framework-cache.mjs
+```
+
+Set `SYLLABITS_BASE_URL` to test a deployed preview. Set `SYLLABITS_BROWSERS` to
+`chromium,firefox,webkit` to check all three engines after installing them. Use
+`--positive-only` for a passive production smoke test. If the app hangs, check
+the console for a blocked import map and the network log for a `dotnet.js` 404.
+Compare `node scripts/csp-importmap-hash.mjs <served-index.html>` with the hash
+in the response's `Content-Security-Policy` header.
+
+The PR workflow checks local startup on every PR and runs a Vercel preview check
+on same-repository PRs when `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`
+are configured as repository secrets. For protected previews, configure the
+optional `VERCEL_AUTOMATION_BYPASS_SECRET` with Vercel's Protection Bypass for
+Automation value. Disable the Vercel Toolbar on previews used by the smoke
+test if Vercel injects its external feedback script. Require the CI check before
+merging. The separate CLI deploy
+workflow checks a preview of the same artifact before deploying production.
+If Vercel Git integration is also set to deploy production automatically, use
+the pre-merge CI check to gate that path or make the CLI workflow the sole
+production deployer.
 
 ## Browser support
 

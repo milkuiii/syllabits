@@ -17,8 +17,13 @@ jobs:
         env:
           ONNXRUNTIME_NODE_INSTALL_CUDA: skip
       - run: npm run css:build
+      - run: node --test scripts/csp-importmap-hash.test.mjs
       - run: dotnet test Syllabits.slnx --configuration Release
       - run: dotnet publish Syllabits.csproj --configuration Release --output output
+      - run: node scripts/apply-csp-hash.mjs
+      - run: node scripts/check-framework-cache.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/startup-test.mjs
       - name: Validate commit subjects
         if: github.event_name == 'pull_request'
         run: |
@@ -26,3 +31,18 @@ jobs:
           git log --format=%s "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" | while IFS= read -r subject; do
             printf '%s\n' "$subject" | grep -Eq "$pattern" || { echo "Invalid commit subject: $subject"; exit 1; }
           done
+      - name: Deploy and check Vercel preview
+        if: github.event_name == 'pull_request'
+        env:
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          if [[ "$SAME_REPO" != 'true' || -z "$VERCEL_TOKEN" || -z "$VERCEL_ORG_ID" || -z "$VERCEL_PROJECT_ID" ]]; then
+            echo '::notice::Vercel preview skipped. A same-repository PR and the three Vercel repository secrets are required. Local startup was checked.'
+            exit 0
+          fi
+          url="$(npx vercel@50 deploy --prebuilt --target=preview --yes --token="$VERCEL_TOKEN")"
+          SYLLABITS_BASE_URL="$url" node scripts/startup-test.mjs
