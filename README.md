@@ -21,6 +21,8 @@ stored as JSON records in IndexedDB; audio and images remain native IndexedDB
   locally bundled Mermaid studio with templates and SVG export.
 - Capture Web Speech transcripts while recording, with an unsupported-browser
   fallback and automatic recognizer restart.
+- Automatically transcribe uploaded audio on the device with Whisper. Keep the
+  session open until it finishes. Use **Transcribe audio** to retry a saved file.
 - Detect editable exam phrases locally with case-insensitive word boundaries.
 - Turn selected note text into revealable practice cards and schedule ratings
   with a small SM-2-style algorithm.
@@ -50,8 +52,9 @@ npm run css:watch
 
 Or run both watchers with `npm run dev`. Generated `wwwroot/css/app.css`,
 `wwwroot/vendor/`, `node_modules/`, `bin/`, `obj/`, and `output/` are ignored.
-Poppins and Mermaid are copied from pinned npm packages during `css:build`;
-there are no runtime CDN requests.
+Poppins, Mermaid, and the transcription runtime are copied from pinned npm
+packages during `css:build`. The build also downloads pinned Whisper model
+files. The app serves these assets from its own origin.
 
 ## Tests and release verification
 
@@ -107,8 +110,9 @@ cleanup, storage eviction, or switching domains can make it unavailable. The
 Settings page reports the browser quota and provides export/import. Exports
 encode Blobs only for transport; IndexedDB never stores audio/images as base64.
 
-Web Speech behavior and whether recognition uses a browser vendor service are
-controlled by the browser. Syllabits sends no data itself. Large one-file
+Live Web Speech recognition may use a browser vendor service. Uploaded audio
+is transcribed locally using about 64 MB of model and runtime assets, which are
+loaded when transcription starts. Large one-file
 exports are memory-intensive, Mermaid PNG export is not included (SVG is), and
 the optional loop-marker, shortcut, and Pomodoro enhancements are not enabled.
 

@@ -13,6 +13,7 @@ public interface IAudioService
     ValueTask<AudioAsset?> LoadStoredAsync(ElementReference element, string blobId);
     ValueTask StartRecordingAsync();
     ValueTask<AudioAsset?> StopRecordingAsync(ElementReference element, string blobId);
+    ValueTask ClearAsync(ElementReference element);
     ValueTask ToggleAsync(ElementReference element);
     ValueTask SeekAsync(ElementReference element, double seconds, bool play = false);
     ValueTask SkipAsync(ElementReference element, double delta);
@@ -35,6 +36,7 @@ public sealed class AudioService(IJSRuntime js) : IAudioService, IAsyncDisposabl
     public async ValueTask<AudioAsset?> LoadStoredAsync(ElementReference element, string blobId) => await (await ModuleAsync()).InvokeAsync<AudioAsset?>("loadStored", element, blobId);
     public async ValueTask StartRecordingAsync() => await (await ModuleAsync()).InvokeVoidAsync("startRecording");
     public async ValueTask<AudioAsset?> StopRecordingAsync(ElementReference element, string blobId) => await (await ModuleAsync()).InvokeAsync<AudioAsset?>("stopRecording", element, blobId);
+    public async ValueTask ClearAsync(ElementReference element) => await (await ModuleAsync()).InvokeVoidAsync("clear", element);
     public async ValueTask ToggleAsync(ElementReference element) => await (await ModuleAsync()).InvokeVoidAsync("toggle", element);
     public async ValueTask SeekAsync(ElementReference element, double seconds, bool play = false) => await (await ModuleAsync()).InvokeVoidAsync("seek", element, seconds, play);
     public async ValueTask SkipAsync(ElementReference element, double delta) => await (await ModuleAsync()).InvokeVoidAsync("skip", element, delta);

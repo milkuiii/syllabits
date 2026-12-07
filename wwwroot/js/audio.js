@@ -3,11 +3,13 @@ import { getBlob, putBlob } from './storage.js';
 let recorder;
 let stream;
 let chunks = [];
-let objectUrl;
+const objectUrls = new WeakMap();
 
 function replaceUrl(audio, blob) {
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
-  objectUrl = URL.createObjectURL(blob);
+  const previousUrl = objectUrls.get(audio);
+  if (previousUrl) URL.revokeObjectURL(previousUrl);
+  const objectUrl = URL.createObjectURL(blob);
+  objectUrls.set(audio, objectUrl);
   audio.src = objectUrl;
 }
 
@@ -80,4 +82,18 @@ export function toggle(audio) { return audio.paused ? audio.play() : (audio.paus
 export function seek(audio, seconds, play = false) { audio.currentTime = Math.max(0, Math.min(seconds, audio.duration || seconds)); if (play) return audio.play(); }
 export function skip(audio, delta) { audio.currentTime = Math.max(0, Math.min((audio.currentTime || 0) + delta, audio.duration || Infinity)); }
 export function speed(audio, value) { audio.playbackRate = value; }
-export function dispose(audio) { audio.pause(); if (objectUrl) URL.revokeObjectURL(objectUrl); stream?.getTracks().forEach((track) => track.stop()); }
+export function clear(audio) {
+  audio.pause();
+  const objectUrl = objectUrls.get(audio);
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrls.delete(audio);
+  audio.removeAttribute('src');
+  audio.load();
+}
+export function dispose(audio) {
+  audio.pause();
+  const objectUrl = objectUrls.get(audio);
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrls.delete(audio);
+  stream?.getTracks().forEach((track) => track.stop());
+}
