@@ -13,7 +13,7 @@
         </section>
         <section><SectionHeader Title="Courses" Href="/courses" />
             <div class="grid gap-4 sm:grid-cols-2">@foreach (var course in courses.Take(3)) { <CourseCard Name="@course.Name" SessionCount="@sessions.Count(x => x.CourseId == course.Id)" Href="@($"/courses/{course.Id}")" Featured="@(course.Id == courses.FirstOrDefault()?.Id)" /> }
-                <a href="/courses/new" class="grid min-h-44 place-items-center rounded-3xl border-2 border-dashed border-brand-500 bg-brand-50/40 p-5 text-center text-brand-700 dark:bg-brand-900/40 dark:text-brand-200"><span><strong class="block text-lg">+ Add course</strong><span class="mt-1 block text-sm">Create your first study space</span></span></a>
+                <a href="/courses" class="grid min-h-44 place-items-center rounded-3xl border-2 border-dashed border-brand-500 bg-brand-50/40 p-5 text-center text-brand-700 dark:bg-brand-900/40 dark:text-brand-200"><span><strong class="block text-lg">+ Add course</strong><span class="mt-1 block text-sm">Create your first study space</span></span></a>
             </div>
         </section>
     </div>

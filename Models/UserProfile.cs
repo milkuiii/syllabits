@@ -1,7 +1,7 @@
 namespace Syllabits.Models;
 
 public sealed record UserProfile(
-    string DisplayName = "Alex",
+    string DisplayName = "User",
     string AvatarColor = "brand-600",
     ThemePreference Theme = ThemePreference.System,
     string[]? ExamKeywords = null);
