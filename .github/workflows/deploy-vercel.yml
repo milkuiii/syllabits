@@ -38,6 +38,7 @@ jobs:
           : "${VERCEL_TOKEN:?Set the VERCEL_TOKEN repository secret in GitHub Actions}"
           : "${VERCEL_ORG_ID:?Set the VERCEL_ORG_ID repository secret in GitHub Actions}"
           : "${VERCEL_PROJECT_ID:?Set the VERCEL_PROJECT_ID repository secret in GitHub Actions}"
+          node scripts/check-vercel-access.mjs
           url="$(npx vercel@50 deploy --prebuilt --target=preview --yes --token="$VERCEL_TOKEN")"
           SYLLABITS_BASE_URL="$url" node scripts/startup-test.mjs
       - name: Deploy verified build to Vercel production

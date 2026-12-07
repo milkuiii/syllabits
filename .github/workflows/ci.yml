@@ -44,5 +44,6 @@ jobs:
             echo '::notice::Vercel preview skipped. A same-repository PR and the three Vercel repository secrets are required. Local startup was checked.'
             exit 0
           fi
+          node scripts/check-vercel-access.mjs
           url="$(npx vercel@50 deploy --prebuilt --target=preview --yes --token="$VERCEL_TOKEN")"
           SYLLABITS_BASE_URL="$url" node scripts/startup-test.mjs
