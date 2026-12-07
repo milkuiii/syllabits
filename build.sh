@@ -15,3 +15,4 @@ cd "$root_dir"
 ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci
 npm run css:build
 dotnet publish Syllabits.csproj -c Release -o output
+node scripts/apply-csp-hash.mjs
