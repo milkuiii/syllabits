@@ -11,4 +11,5 @@ namespace Syllabits.Models;
 [JsonSerializable(typeof(PracticeCard))]
 [JsonSerializable(typeof(List<PracticeCard>))]
 [JsonSerializable(typeof(UserProfile))]
+[JsonSerializable(typeof(PomodoroPreferences))]
 public sealed partial class AppJsonContext : JsonSerializerContext;

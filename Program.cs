@@ -14,6 +14,8 @@ builder.Services.AddSingleton<IConceptTagParser, ConceptTagParser>();
 builder.Services.AddSingleton<IReviewScheduler, ReviewScheduler>();
 builder.Services.AddSingleton<IDashboardStatsService, DashboardStatsService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PomodoroTimer>();
 builder.Services.AddScoped<SessionState>();
 builder.Services.AddScoped<IAudioService, AudioService>();
 builder.Services.AddSingleton<IMarkdownService, MarkdownService>();

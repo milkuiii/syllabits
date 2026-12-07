@@ -1,13 +1,14 @@
 ﻿@inherits LayoutComponentBase
 <div class="min-h-screen p-0 md:p-7">
-    <div class="mx-auto min-h-screen max-w-[1500px] bg-brand-50 p-4 pb-24 shadow-soft md:min-h-[calc(100vh-3.5rem)] md:rounded-4xl md:p-4 md:pb-4 dark:bg-brand-950">
+    <div class="mx-auto min-h-screen max-w-[1500px] bg-brand-50 p-4 shadow-soft md:min-h-[calc(100vh-3.5rem)] md:rounded-4xl dark:bg-brand-950">
         <div class="grid min-h-[calc(100vh-5.5rem)] grid-cols-1 gap-5 md:grid-cols-[5rem_1fr] lg:grid-cols-[15rem_1fr]">
             <Sidebar />
             <div class="min-w-0 px-0 py-1 md:px-2 lg:px-4">
                 <TopBar />
-                <main id="main-content">@Body</main>
+                <main id="main-content" class="pb-48 md:pb-24">@Body</main>
             </div>
         </div>
     </div>
+    <PomodoroWidget />
     <MobileNav />
 </div>

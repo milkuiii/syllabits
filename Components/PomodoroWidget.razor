@@ -1,0 +1,252 @@
+@implements IAsyncDisposable
+@inject PomodoroTimer Timer
+@inject IStorageService Storage
+@inject IJSRuntime JS
+
+<aside class="fixed bottom-20 right-3 z-40 max-w-[calc(100%-1.5rem)] rounded-2xl border border-brand-200 bg-white text-sm text-ink-950 shadow-soft md:bottom-4 md:right-4 dark:border-brand-700 dark:bg-brand-900 dark:text-white"
+       aria-label="Pomodoro timer">
+    <div role="status" class="sr-only">@CompletionMessage</div>
+    <div class="max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl p-2 md:max-h-[calc(100dvh-2rem)]">
+        <div class="flex items-center justify-between gap-3 pl-2">
+            <span class="font-semibold">Pomodoro</span>
+            @if (Hidden && Timer.Status == PomodoroStatus.Complete)
+            {
+                <span class="text-xs" aria-hidden="true">Done</span>
+            }
+            <button type="button" class="@SecondaryButton" aria-controls="pomodoro-controls"
+                    aria-expanded="@((!Hidden).ToString().ToLowerInvariant())"
+                    aria-label="@(Hidden ? "Show Pomodoro timer" : "Hide Pomodoro timer")"
+                    disabled="@(!loaded)" @onclick="ToggleVisibilityAsync">@(Hidden ? "Show" : "Hide")</button>
+        </div>
+        <div id="pomodoro-controls" hidden="@(Hidden || !loaded)">
+            <div class="flex flex-wrap items-center gap-1">
+                <div class="flex items-baseline gap-2 px-2">
+                    <span class="text-xs font-medium">@Timer.Phase</span>
+                    <span class="font-semibold tabular-nums" role="timer" aria-label="@($"{Timer.Phase} time remaining")">@Countdown</span>
+                </div>
+                <button type="button" class="@PrimaryButton" @onclick="ChangeTimerState">@RunButtonLabel</button>
+                <button type="button" class="@SecondaryButton" @onclick="Reset">Reset</button>
+                <button type="button" class="@SecondaryButton" aria-controls="pomodoro-durations"
+                        aria-expanded="@editing.ToString().ToLowerInvariant()" @onclick="ToggleEditor">Durations</button>
+            </div>
+            @if (CompletionMessage is not null)
+            {
+                <p class="px-2 pb-1 text-xs" aria-hidden="true">@CompletionMessage</p>
+            }
+            <form id="pomodoro-durations" hidden="@(!editing)" class="mx-2 mt-2 border-t border-brand-200 pt-2 dark:border-brand-700"
+                  @onsubmit="SaveDurationsAsync" @onsubmit:preventDefault>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-xs">
+                        Focus (minutes)
+                        <input class="@DurationInput" inputmode="numeric" aria-invalid="@focusInvalid.ToString().ToLowerInvariant()"
+                               aria-describedby="pomodoro-duration-help" @bind="focusDraft" />
+                    </label>
+                    <label class="text-xs">
+                        Break (minutes)
+                        <input class="@DurationInput" inputmode="numeric" aria-invalid="@breakInvalid.ToString().ToLowerInvariant()"
+                               aria-describedby="pomodoro-duration-help" @bind="breakDraft" />
+                    </label>
+                </div>
+                <p id="pomodoro-duration-help" class="mt-2 text-xs" aria-live="polite">
+                    @(focusInvalid || breakInvalid ? "Enter whole minutes from 1 to 180 for both durations." : "1 to 180 minutes. Changes apply to the next interval or after reset.")
+                </p>
+                <button type="submit" class="@PrimaryButton mt-2">Save durations</button>
+            </form>
+        </div>
+        <div role="status" class="max-w-72 px-2 text-xs">@storageMessage</div>
+    </div>
+</aside>
+
+@code {
+    private const string PrimaryButton = "min-h-11 rounded-xl bg-brand-700 px-3 font-semibold text-white hover:bg-brand-800";
+    private const string SecondaryButton = "min-h-11 rounded-xl px-2 font-medium text-brand-800 hover:bg-brand-100 dark:text-brand-100 dark:hover:bg-brand-800";
+    private const string DurationInput = "mt-1 block min-h-11 w-full rounded-xl border border-brand-300 bg-transparent px-2 text-sm";
+
+    private bool loaded;
+    private bool editing;
+    private bool focusInvalid;
+    private bool breakInvalid;
+    private bool disposed;
+    private string focusDraft = "";
+    private string breakDraft = "";
+    private string? storageMessage;
+    private PeriodicTimer? updates;
+    private Task pendingSave = Task.CompletedTask;
+    private Task? visibilitySetup;
+    private IJSObjectReference? module;
+    private IJSObjectReference? visibilityObserver;
+    private DotNetObjectReference<PomodoroWidget>? widgetReference;
+
+    private bool Hidden => Timer.Preferences.Hidden;
+    private string? CompletionMessage => Timer.Status == PomodoroStatus.Complete ? $"{Timer.Phase} interval complete." : null;
+    private string NextPhase => Timer.Phase == PomodoroPhase.Focus ? "break" : "focus";
+    private int RemainingSeconds => (int)Math.Ceiling(Timer.Remaining.TotalSeconds);
+    private string Countdown => $"{RemainingSeconds / 60:00}:{RemainingSeconds % 60:00}";
+    private string RunButtonLabel => Timer.Status switch
+    {
+        PomodoroStatus.Running => "Pause",
+        PomodoroStatus.Paused => "Resume",
+        PomodoroStatus.Complete => $"Start {NextPhase}",
+        _ => "Start"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Timer.SetPreferences(await Storage.GetPomodoroPreferencesAsync());
+        }
+        catch (Exception ex) when (ex is JSException or System.Text.Json.JsonException)
+        {
+            storageMessage = "Could not load Pomodoro preferences.";
+        }
+
+        loaded = true;
+        Timer.Refresh();
+        UpdateRefreshLoop();
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender ? visibilitySetup = ObserveVisibilityAsync() : Task.CompletedTask;
+
+    private async Task ObserveVisibilityAsync()
+    {
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/pomodoro.js");
+            if (disposed)
+                return;
+
+            widgetReference = DotNetObjectReference.Create(this);
+            visibilityObserver = await module.InvokeAsync<IJSObjectReference>("observeVisibility", widgetReference);
+        }
+        catch (JSException)
+        {
+            // The deadline is also reconciled by the regular refresh loop.
+        }
+    }
+
+    private Task ToggleVisibilityAsync()
+    {
+        Timer.SetPreferences(Timer.Preferences with { Hidden = !Hidden });
+        return QueuePreferenceSave();
+    }
+
+    private void ToggleEditor()
+    {
+        editing = !editing;
+        if (!editing)
+            return;
+
+        focusDraft = Timer.Preferences.FocusMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        breakDraft = Timer.Preferences.BreakMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        focusInvalid = breakInvalid = false;
+    }
+
+    private Task SaveDurationsAsync()
+    {
+        focusInvalid = !int.TryParse(focusDraft, out var focus) || !PomodoroPreferences.IsValidDuration(focus);
+        breakInvalid = !int.TryParse(breakDraft, out var rest) || !PomodoroPreferences.IsValidDuration(rest);
+        if (focusInvalid || breakInvalid)
+            return Task.CompletedTask;
+
+        Timer.SetPreferences(Timer.Preferences with { FocusMinutes = focus, BreakMinutes = rest });
+        return QueuePreferenceSave();
+    }
+
+    private Task QueuePreferenceSave() => pendingSave = SavePreferencesAsync(pendingSave, Timer.Preferences);
+
+    private async Task SavePreferencesAsync(Task previousSave, PomodoroPreferences preferences)
+    {
+        await previousSave;
+        try
+        {
+            await Storage.SavePomodoroPreferencesAsync(preferences);
+            storageMessage = null;
+        }
+        catch (JSException)
+        {
+            storageMessage = "Could not save Pomodoro preferences.";
+        }
+    }
+
+    private void ChangeTimerState()
+    {
+        switch (Timer.Status)
+        {
+            case PomodoroStatus.Running:
+                Timer.Pause();
+                break;
+            case PomodoroStatus.Complete:
+                Timer.StartNext();
+                break;
+            default:
+                Timer.StartOrResume();
+                break;
+        }
+        UpdateRefreshLoop();
+    }
+
+    private void Reset()
+    {
+        Timer.Reset();
+        UpdateRefreshLoop();
+    }
+
+    [JSInvokable]
+    public void RefreshPomodoro()
+    {
+        if (disposed || Timer.Status != PomodoroStatus.Running)
+            return;
+
+        var previousSeconds = RemainingSeconds;
+        Timer.Refresh();
+        UpdateRefreshLoop();
+        if (RemainingSeconds != previousSeconds)
+            StateHasChanged();
+    }
+
+    private void UpdateRefreshLoop()
+    {
+        if (disposed || Timer.Status != PomodoroStatus.Running)
+        {
+            updates?.Dispose();
+            updates = null;
+        }
+        else if (updates is null)
+        {
+            updates = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+            _ = RefreshWhileRunningAsync(updates);
+        }
+    }
+
+    private async Task RefreshWhileRunningAsync(PeriodicTimer loop)
+    {
+        while (await loop.WaitForNextTickAsync())
+        {
+            await InvokeAsync(() =>
+            {
+                if (updates == loop)
+                    RefreshPomodoro();
+            });
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        UpdateRefreshLoop();
+        if (visibilitySetup is not null)
+            await visibilitySetup;
+
+        if (visibilityObserver is not null)
+        {
+            await visibilityObserver.InvokeVoidAsync("dispose");
+            await visibilityObserver.DisposeAsync();
+        }
+
+        widgetReference?.Dispose();
+        if (module is not null)
+            await module.DisposeAsync();
+    }
+}

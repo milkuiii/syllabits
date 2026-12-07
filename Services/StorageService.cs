@@ -16,6 +16,8 @@ public interface IStorageService
     ValueTask SaveCardAsync(PracticeCard card);
     ValueTask<UserProfile> GetProfileAsync();
     ValueTask SaveProfileAsync(UserProfile profile);
+    ValueTask<PomodoroPreferences> GetPomodoroPreferencesAsync();
+    ValueTask SavePomodoroPreferencesAsync(PomodoroPreferences preferences);
     ValueTask<StorageEstimate> EstimateAsync();
     ValueTask ExportAsync();
     ValueTask<ImportSummary> ImportAsync(IBrowserFile file);
@@ -39,6 +41,10 @@ public sealed class StorageService(IJSRuntime js) : IStorageService, IAsyncDispo
     public async ValueTask SaveCardAsync(PracticeCard card) => await (await ModuleAsync()).InvokeVoidAsync("put", "cards", card);
     public async ValueTask<UserProfile> GetProfileAsync() => await (await ModuleAsync()).InvokeAsync<UserProfile?>("getSetting", "profile") ?? new();
     public async ValueTask SaveProfileAsync(UserProfile profile) => await (await ModuleAsync()).InvokeVoidAsync("putSetting", "profile", profile);
+    public async ValueTask<PomodoroPreferences> GetPomodoroPreferencesAsync() =>
+        ((await (await ModuleAsync()).InvokeAsync<PomodoroPreferences?>("getSetting", "pomodoro")) ?? new()).Normalize();
+    public async ValueTask SavePomodoroPreferencesAsync(PomodoroPreferences preferences) =>
+        await (await ModuleAsync()).InvokeVoidAsync("putSetting", "pomodoro", preferences);
     public async ValueTask<StorageEstimate> EstimateAsync() => await (await ModuleAsync()).InvokeAsync<StorageEstimate>("estimate");
     public async ValueTask ExportAsync() => await (await ModuleAsync()).InvokeVoidAsync("exportData");
     public async ValueTask<ImportSummary> ImportAsync(IBrowserFile file) { await using var stream = file.OpenReadStream(1024L * 1024 * 1024); using var reference = new DotNetStreamReference(stream); return await (await ModuleAsync()).InvokeAsync<ImportSummary>("importData", reference); }
