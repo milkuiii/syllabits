@@ -1,18 +1,63 @@
 import { getBlob } from './storage.js';
+import { getRecordingClock } from './audio.js';
 
 let recognition;
 let shouldRestart = false;
 export function supported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
-export function start(callback) {
+export function start(player, callback) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) return false;
-  recognition = new Recognition(); recognition.continuous = true; recognition.interimResults = true; recognition.lang = document.documentElement.lang || 'en-US';
-  recognition.onresult = (event) => { for (let i = event.resultIndex; i < event.results.length; i++) { const result = event.results[i]; callback.invokeMethodAsync('SpeechResult', result[0].transcript.trim(), result.isFinal); } };
-  recognition.onerror = (event) => callback.invokeMethodAsync('SpeechError', event.error);
-  recognition.onend = () => { if (shouldRestart) { try { recognition.start(); } catch { } } };
-  shouldRestart = true; recognition.start(); return true;
+  const recognizer = recognition = new Recognition();
+  recognizer.continuous = true;
+  recognizer.interimResults = true;
+  recognizer.lang = document.documentElement.lang || 'en-US';
+
+  const phraseStarts = new Map();
+  const recordingTime = getRecordingClock(player);
+  let unfinishedStart;
+  recognizer.onresult = (event) => {
+    const sample = recordingTime();
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const startSec = phraseStarts.get(i) ?? unfinishedStart ?? sample;
+      unfinishedStart = undefined;
+      if (result.isFinal) phraseStarts.delete(i);
+      else phraseStarts.set(i, startSec);
+      callback.invokeMethodAsync('SpeechResult', result[0].transcript.trim(), result.isFinal, startSec);
+    }
+  };
+  recognizer.onerror = (event) => callback.invokeMethodAsync('SpeechError', event.error);
+  recognizer.onend = () => {
+    if (!shouldRestart || recognition !== recognizer) return;
+    // A restarted recognizer starts its result indices over.
+    unfinishedStart = phraseStarts.values().next().value ?? unfinishedStart;
+    phraseStarts.clear();
+    try { recognizer.start(); } catch { }
+  };
+  recognizer.start();
+  shouldRestart = true;
+  return true;
 }
-export function stop() { shouldRestart = false; recognition?.stop(); recognition = undefined; }
+export function stop() {
+  const recognizer = recognition;
+  shouldRestart = false;
+  recognition = undefined;
+  if (!recognizer) return;
+
+  // Give a final result queued by stop() time to reach the current recording.
+  return new Promise(resolve => {
+    const finish = () => {
+      clearTimeout(timeout);
+      recognizer.removeEventListener('end', finish);
+      recognizer.onresult = null;
+      recognizer.onerror = null;
+      resolve();
+    };
+    const timeout = setTimeout(finish, 1000);
+    recognizer.addEventListener('end', finish, { once: true });
+    try { recognizer.stop(); } catch { finish(); }
+  });
+}
 
 const fileJobs = new WeakMap();
 const sampleRate = 16000;

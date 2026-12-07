@@ -27,12 +27,39 @@ else {
     protected override async Task OnParametersSetAsync() { if (Id is not null) session = await Storage.GetSessionAsync(Id.Value); else { session = new Session { CourseId = CourseId ?? Guid.Empty, Title = $"Lecture {DateTime.Now:MMM d}" }; await Storage.SaveSessionAsync(session); Navigation.NavigateTo($"/sessions/{session.Id}", replace: true); } if (session is not null) cards = (await Storage.GetCardsAsync()).Where(x => x.SessionId == session.Id).ToList(); State.SetSession(session); loading = false; }
     private async Task SaveTitleAsync() { if (session is not null) await Storage.SaveSessionAsync(session); }
     private async Task SaveAsync(Session value) { session = value; await Storage.SaveSessionAsync(value); }
-    private async Task AddMarkdownBlockAsync() { if (session is null) return; session.Blocks.Add(new NoteBlock { SessionId = session.Id, Type = NoteBlockType.Markdown, TimestampSec = State.ElapsedSeconds }); await Storage.SaveSessionAsync(session); }
-    private async Task AddWhiteboardBlockAsync() { if (session is null) return; session.Blocks.Add(new NoteBlock { SessionId = session.Id, Type = NoteBlockType.Whiteboard, TimestampSec = State.ElapsedSeconds, MermaidSource = "flowchart TD\n  A[Idea] --> B[Understanding]" }); await Storage.SaveSessionAsync(session); }
+    private Task AddMarkdownBlockAsync() => AddBlockAsync(NoteBlockType.Markdown);
+    private Task AddWhiteboardBlockAsync() => AddBlockAsync(NoteBlockType.Whiteboard);
+    private async Task AddBlockAsync(NoteBlockType type)
+    {
+        var target = session;
+        if (target is null) return;
+
+        var timestamp = audioDock is null ? State.ElapsedSeconds : await audioDock.CaptureTimestampAsync();
+        if (session?.Id != target.Id) return;
+
+        target.Blocks.Add(new NoteBlock
+        {
+            SessionId = target.Id,
+            Type = type,
+            TimestampSec = timestamp,
+            MermaidSource = type == NoteBlockType.Whiteboard ? "flowchart TD\n  A[Idea] --> B[Understanding]" : null
+        });
+        await Storage.SaveSessionAsync(target);
+    }
     private async Task SaveBlockAsync(NoteBlock block) { if (session is null) return; var index = session.Blocks.FindIndex(x => x.Id == block.Id); if (index >= 0) session.Blocks[index] = block; await Storage.SaveSessionAsync(session); }
     private async Task DeleteBlockAsync(NoteBlock block) { if (session is null) return; session.Blocks.RemoveAll(x => x.Id == block.Id); await Storage.SaveSessionAsync(session); }
     private async Task SeekAsync(double seconds) { if (audioDock is not null) await audioDock.SeekAndPlayAsync(seconds); }
-    private async Task TranscriptFinalizedAsync(TranscriptLine line) { if (session is null) return; session.Transcript.Add(line); var profile = await Storage.GetProfileAsync(); session.ExamHints.AddRange(HintScanner.Scan(line, profile.ExamKeywords is { Length: > 0 } ? profile.ExamKeywords : ExamHintScanner.DefaultKeywords)); await Storage.SaveSessionAsync(session); await InvokeAsync(StateHasChanged); }
+    private async Task TranscriptFinalizedAsync(TranscriptLine line)
+    {
+        var target = session;
+        if (target?.Id != line.SessionId) return;
+
+        target.Transcript.Add(line);
+        var profile = await Storage.GetProfileAsync();
+        target.ExamHints.AddRange(HintScanner.Scan(line, profile.ExamKeywords is { Length: > 0 } ? profile.ExamKeywords : ExamHintScanner.DefaultKeywords));
+        await Storage.SaveSessionAsync(target);
+        await InvokeAsync(StateHasChanged);
+    }
     private async Task FileTranscriptCompletedAsync((Session Session, IReadOnlyList<TranscriptLine> Lines) result)
     {
         if (session?.Id != result.Session.Id || result.Lines.Count == 0) return;

@@ -11,7 +11,8 @@ public interface IAudioService
     ValueTask InitializeAsync(ElementReference element, object callback);
     ValueTask<AudioAsset?> LoadFileAsync(ElementReference element, IBrowserFile file, string blobId);
     ValueTask<AudioAsset?> LoadStoredAsync(ElementReference element, string blobId);
-    ValueTask StartRecordingAsync();
+    ValueTask StartRecordingAsync(ElementReference element, object callback);
+    ValueTask<double> GetRecordingElapsedSecondsAsync(ElementReference element);
     ValueTask<AudioAsset?> StopRecordingAsync(ElementReference element, string blobId);
     ValueTask ClearAsync(ElementReference element);
     ValueTask ToggleAsync(ElementReference element);
@@ -34,7 +35,10 @@ public sealed class AudioService(IJSRuntime js) : IAudioService, IAsyncDisposabl
         return await (await ModuleAsync()).InvokeAsync<AudioAsset?>("loadStream", element, reference, file.ContentType, blobId);
     }
     public async ValueTask<AudioAsset?> LoadStoredAsync(ElementReference element, string blobId) => await (await ModuleAsync()).InvokeAsync<AudioAsset?>("loadStored", element, blobId);
-    public async ValueTask StartRecordingAsync() => await (await ModuleAsync()).InvokeVoidAsync("startRecording");
+    public async ValueTask StartRecordingAsync(ElementReference element, object callback) =>
+        await (await ModuleAsync()).InvokeVoidAsync("startRecording", element, callback);
+    public async ValueTask<double> GetRecordingElapsedSecondsAsync(ElementReference element) =>
+        await (await ModuleAsync()).InvokeAsync<double>("getRecordingElapsedSeconds", element);
     public async ValueTask<AudioAsset?> StopRecordingAsync(ElementReference element, string blobId) => await (await ModuleAsync()).InvokeAsync<AudioAsset?>("stopRecording", element, blobId);
     public async ValueTask ClearAsync(ElementReference element) => await (await ModuleAsync()).InvokeVoidAsync("clear", element);
     public async ValueTask ToggleAsync(ElementReference element) => await (await ModuleAsync()).InvokeVoidAsync("toggle", element);
