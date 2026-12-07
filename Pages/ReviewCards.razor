@@ -1,6 +1,85 @@
 @page "/review"
 @inject IStorageService Storage
 @inject IReviewScheduler Scheduler
-<PageTitle>Review · Syllabits</PageTitle><div class="mx-auto max-w-3xl"><h1 class="text-3xl font-semibold">Review</h1><p class="mt-2 text-ink-700 dark:text-brand-100">Cards due now, ordered for focused active recall.</p>
-@if (loading) { <div class="mt-7 h-52 animate-pulse rounded-3xl bg-brand-200"></div> } else if (cards.Count == 0) { <div class="surface-card mt-7 text-center"><h2 class="font-bold">You’re caught up</h2><p class="mt-2 text-sm text-ink-700 dark:text-brand-100">Create cards from selected note text or return when the next review is due.</p></div> } else { <div class="mt-7 space-y-4">@foreach (var card in cards) { <PracticeCardView Card="@card" OnRate="RateAsync" /> }</div> }</div>
-@code { private bool loading = true; private List<PracticeCard> cards = []; protected override async Task OnInitializedAsync() { var now = DateTimeOffset.UtcNow; cards = (await Storage.GetCardsAsync()).Where(x => x.NextReviewAt <= now && x.Mastery != Mastery.Mastered).OrderBy(x => x.NextReviewAt).ToList(); loading = false; } private async Task RateAsync((PracticeCard Card, ReviewRating Rating) value) { Scheduler.Schedule(value.Card, value.Rating, DateTimeOffset.UtcNow); await Storage.SaveCardAsync(value.Card); cards.Remove(value.Card); } }
+<PageTitle>Review · Syllabits</PageTitle>
+
+<div class="mx-auto max-w-3xl">
+    <h1 class="text-3xl font-semibold">Review</h1>
+
+    <div class="mt-4 inline-flex gap-1 rounded-full bg-white p-1 shadow-card dark:bg-brand-800" role="tablist" aria-label="Review cards" @onkeydown="SwitchTabWithKeyboardAsync">
+        <button @ref="dueNowTab" id="review-due-tab" type="button" role="tab" aria-controls="review-card-panel"
+                aria-selected="@(!showAllCards ? "true" : "false")" tabindex="@(showAllCards ? -1 : 0)"
+                class="pill text-sm @(showAllCards ? InactiveTabClasses : ActiveTabClasses)" @onclick="() => showAllCards = false">
+            Due now
+        </button>
+        <button @ref="allCardsTab" id="review-all-tab" type="button" role="tab" aria-controls="review-card-panel"
+                aria-selected="@(showAllCards ? "true" : "false")" tabindex="@(showAllCards ? 0 : -1)"
+                class="pill text-sm @(showAllCards ? ActiveTabClasses : InactiveTabClasses)" @onclick="() => showAllCards = true">
+            All cards
+        </button>
+    </div>
+
+    <div id="review-card-panel" role="tabpanel" aria-labelledby="@(showAllCards ? "review-all-tab" : "review-due-tab")" tabindex="0" class="mt-6">
+        @if (loading)
+        {
+            <div class="h-52 animate-pulse rounded-3xl bg-brand-200"></div>
+        }
+        else
+        {
+            var now = DateTimeOffset.UtcNow;
+            var visibleCards = cards.Where(card => showAllCards || (card.NextReviewAt <= now && card.Mastery != Mastery.Mastered))
+                .OrderBy(card => card.NextReviewAt).ToArray();
+
+            if (visibleCards.Length == 0)
+            {
+                <div class="surface-card text-center">
+                    <h2 class="font-bold">@(showAllCards ? "No cards yet" : "You’re caught up")</h2>
+                    <p class="mt-2 text-sm text-ink-700 dark:text-brand-100">
+                        @(showAllCards ? "Create cards from selected note text." : "Create cards from selected note text or return when the next review is due.")
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="space-y-4">
+                    @foreach (var card in visibleCards)
+                    {
+                        <PracticeCardView @key="(card.Id, card.NextReviewAt)" Card="@card" OnRate="RateAsync" />
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private const string ActiveTabClasses = "bg-brand-700 text-white dark:bg-brand-100 dark:text-brand-900";
+    private const string InactiveTabClasses = "text-brand-700 hover:bg-brand-100 dark:text-brand-100 dark:hover:bg-brand-700";
+
+    private bool loading = true;
+    private bool showAllCards;
+    private IReadOnlyList<PracticeCard> cards = [];
+    private ElementReference dueNowTab;
+    private ElementReference allCardsTab;
+
+    protected override async Task OnInitializedAsync()
+    {
+        cards = await Storage.GetCardsAsync();
+        loading = false;
+    }
+
+    private async Task SwitchTabWithKeyboardAsync(KeyboardEventArgs args)
+    {
+        if (args.Key is "ArrowLeft" or "ArrowRight")
+        {
+            showAllCards = !showAllCards;
+            await (showAllCards ? allCardsTab : dueNowTab).FocusAsync();
+        }
+    }
+
+    private async Task RateAsync((PracticeCard Card, ReviewRating Rating) value)
+    {
+        Scheduler.Schedule(value.Card, value.Rating, DateTimeOffset.UtcNow);
+        await Storage.SaveCardAsync(value.Card);
+    }
+}
